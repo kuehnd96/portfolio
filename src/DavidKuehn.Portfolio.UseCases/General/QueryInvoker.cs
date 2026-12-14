@@ -12,19 +12,19 @@ namespace DavidKuehn.Portfolio.UseCases.General
             ArgumentNullException.ThrowIfNull(serviceProvider, nameof(serviceProvider));
             _serviceProvider = serviceProvider;
         }
-        
-        public async Task<IResult<TResultValue>> InvokeQueryAsync<TQuery, TResultValue>(TQuery query)
+
+        public async Task<IResult<TResultValue>> InvokeQueryAsync<TQuery, TResultValue>(TQuery query, CancellationToken cancellationToken)
             where TQuery : IQuery
         {
             ArgumentNullException.ThrowIfNull(query, nameof(query));
-            
+
             var queryHandler = _serviceProvider.GetService<IQueryHandler<TQuery, TResultValue>>();
             if (queryHandler == null)
             {
                 throw new InvalidOperationException("Query handler is not found.");
             }
 
-            return await queryHandler.HandleAsync(query);
+            return await queryHandler.HandleAsync(query, cancellationToken);
         }
     }
 }

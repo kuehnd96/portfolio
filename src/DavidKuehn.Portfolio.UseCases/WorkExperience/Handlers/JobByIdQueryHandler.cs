@@ -20,7 +20,7 @@ namespace DavidKuehn.Portfolio.UseCases.WorkExperience.Handlers
             _workExperienceData = workExperienceData;
         }
 
-        public async Task<IResult<Job>> HandleAsync(JobByIdQuery query)
+        public async Task<IResult<Job>> HandleAsync(JobByIdQuery query, CancellationToken cancellationToken)
         {
             if (query == null)
             {
@@ -35,9 +35,9 @@ namespace DavidKuehn.Portfolio.UseCases.WorkExperience.Handlers
 
             try
             {
-                job = await _workExperienceData.GetJob(query.JobId);    
+                job = await _workExperienceData.GetJob(query.JobId, cancellationToken);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 return new Result<Job>(ResultStatus.Error, $"An error occurred while retrieving the job: {ex.Message}");
             }

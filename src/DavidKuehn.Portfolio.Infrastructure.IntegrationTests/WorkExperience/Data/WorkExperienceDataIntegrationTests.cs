@@ -22,7 +22,7 @@ public class WorkExperienceDataIntegrationTests
         var sut = new WorkExperienceData(_fixture.ConnectionString);
 
         // Act
-        var result = await sut.GetJob(Guid.NewGuid());
+        var result = await sut.GetJob(Guid.NewGuid(), CancellationToken.None);
 
         // Assert
         Assert.Null(result);
@@ -46,7 +46,7 @@ public class WorkExperienceDataIntegrationTests
         var sut = new WorkExperienceData(_fixture.ConnectionString);
 
         // Act
-        var result = await sut.GetJob(jobId);
+        var result = await sut.GetJob(jobId, CancellationToken.None);
 
         // Assert
         Assert.NotNull(result);
@@ -91,7 +91,7 @@ public class WorkExperienceDataIntegrationTests
         var sut = new WorkExperienceData(_fixture.ConnectionString);
 
         // Act
-        var result = (await sut.GetJobList()).ToList();
+        var result = (await sut.GetJobList(CancellationToken.None)).ToList();
 
         // Assert
         Assert.Equal(2, result.Count);
@@ -112,6 +112,22 @@ public class WorkExperienceDataIntegrationTests
     }
 
     [Fact]
+    public async Task GetJobList_WhenJobHasNoTitles_ReturnsEmptyTitle()
+    {
+        // Arrange
+        await _fixture.ResetAsync();
+        await SeedJobAsync(Guid.NewGuid(), 2015, 2017, "No Title Co", "No Title Co", JobType.Office);
+
+        var sut = new WorkExperienceData(_fixture.ConnectionString);
+
+        // Act
+        var result = await sut.GetJobList(CancellationToken.None);
+
+        // Assert
+        Assert.Equal(string.Empty, Assert.Single(result).Title);
+    }
+
+    [Fact]
     public async Task GetSkills_WhenSkillsExist_ReturnsSkillsSortedByTypeThenName()
     {
         // Arrange
@@ -128,7 +144,7 @@ public class WorkExperienceDataIntegrationTests
         var sut = new WorkExperienceData(_fixture.ConnectionString);
 
         // Act
-        var result = (await sut.GetSkills()).ToList();
+        var result = (await sut.GetSkills(CancellationToken.None)).ToList();
 
         // Assert
         Assert.Equal(3, result.Count);

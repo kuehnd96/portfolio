@@ -4,6 +4,6 @@ namespace DavidKuehn.Portfolio.UseCases.General
 {
     public interface IQueryHandler<TQuery, TResultValue> where TQuery : IQuery
     {
-        Task<IResult<TResultValue>> HandleAsync(TQuery query);
+        Task<IResult<TResultValue>> HandleAsync(TQuery query, CancellationToken cancellationToken);
     }
 }
