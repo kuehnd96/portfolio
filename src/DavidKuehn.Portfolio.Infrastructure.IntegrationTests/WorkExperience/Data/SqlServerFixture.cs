@@ -148,6 +148,7 @@ public sealed class SqlServerFixture : IAsyncLifetime
                 SET NOCOUNT ON;
 
                 SELECT
+                    j.[Id],
                     j.[StartYear],
                     j.[EndYear],
                     j.[Company],

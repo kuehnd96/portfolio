@@ -5,6 +5,7 @@
     /// </summary>
     public record ListJob
     {
+        public Guid Id { get; set; }
         public int StartYear { get; set; }
         public int EndYear { get; set; }
         public required string Company { get; set; }

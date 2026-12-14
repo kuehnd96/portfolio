@@ -1,163 +1,107 @@
-﻿using DavidKuehn.Portfolio.Core.WorkExperience.Enums;
+﻿using Dapper;
+using DavidKuehn.Portfolio.Core.WorkExperience.Enums;
 using DavidKuehn.Portfolio.Core.WorkExperience.Interfaces;
-using CoreModels = DavidKuehn.Portfolio.Core.WorkExperience.Models;
 using DavidKuehn.Portfolio.Infrastructure.WorkExperience.Adapters;
-using DataModels = DavidKuehn.Portfolio.Infrastructure.WorkExperience.Data.Models;
 using Microsoft.Data.SqlClient;
+using System.Data;
+using CoreModels = DavidKuehn.Portfolio.Core.WorkExperience.Models;
+using DataModels = DavidKuehn.Portfolio.Infrastructure.WorkExperience.Data.Models;
 
-namespace DavidKuehn.Portfolio.Infrastructure.WorkExperience.Data
+namespace DavidKuehn.Portfolio.Infrastructure.WorkExperience.Data;
+
+public class WorkExperienceData(string connectionString) : IWorkExperienceData
 {
-    public class WorkExperienceData : IWorkExperienceData
+    private const string GetJobProcedure = "dbo.GetJob";
+    private const string GetJobListProcedure = "dbo.GetJobList";
+    private const string GetAllSkillsProcedure = "dbo.GetAllSkills";
+
+    public async Task<CoreModels.Job?> GetJob(Guid jobId, CancellationToken cancellationToken)
     {
-        private readonly string _connectionString;
+        await using var connection = new SqlConnection(connectionString);
 
-        public WorkExperienceData(string connectionString)
+        var command = new CommandDefinition(
+            GetJobProcedure,
+            new { JobId = jobId },
+            commandType: CommandType.StoredProcedure,
+            cancellationToken: cancellationToken);
+
+        // The procedure returns three result sets: the job, its titles, then its skills.
+        await using var results = await connection.QueryMultipleAsync(command);
+
+        var job = await results.ReadSingleOrDefaultAsync<DataModels.Job>();
+        if (job is null)
         {
-            _connectionString = connectionString;
+            return null;
         }
 
-        public async Task<Core.WorkExperience.Models.Job> GetJob(Guid jobId)
+        var titles = (await results.ReadAsync<TitleRow>()).Select(row => new DataModels.Title
         {
-            List<Models.Skill> skills = new List<Models.Skill>();
-            List<Models.Title> titles = new List<Models.Title>();
-            Models.Job jobResult = null;
+            Id = row.Id,
+            TitleName = row.Title,
+            StartYear = row.StartYear,
+            EndYear = row.EndYear,
+            Details = row.Details,
+            BulletPoints = row.BulletPoints
+        });
 
-            using (var connection = new SqlConnection(_connectionString))
-            {
-                await connection.OpenAsync();
-
-                using (var command = new SqlCommand("dbo.GetJob", connection))
-                {
-                    command.CommandType = System.Data.CommandType.StoredProcedure;
-                    command.Parameters.AddWithValue("@JobId", jobId);
-
-                    using (var reader = await command.ExecuteReaderAsync())
-                    {
-                        // Read job (only one expected)
-                        if (await reader.ReadAsync())
-                        {
-                            jobResult = new Models.Job()
-                            {
-                                Id = reader.GetGuid(reader.GetOrdinal("Id")),
-                                StartYear = reader.GetInt32(reader.GetOrdinal("StartYear")),
-                                EndYear = reader.GetInt32(reader.GetOrdinal("EndYear")),
-                                Company = reader.GetString(reader.GetOrdinal("Company")),
-                                CurrentCompanyName = reader.GetString(reader.GetOrdinal("CurrentCompanyName")),
-                                Type = (short)reader.GetByte(reader.GetOrdinal("Type"))
-                            };
-                        }
-
-                        if (await reader.NextResultAsync())
-                        {
-                            while (await reader.ReadAsync())
-                            {
-                                var titleResult = new Models.Title
-                                {
-                                    Id = reader.GetGuid(reader.GetOrdinal("Id")),
-                                    TitleName = reader.GetString(reader.GetOrdinal("Title")),
-                                    StartYear = reader.GetInt32(reader.GetOrdinal("StartYear")),
-                                    EndYear = reader.GetInt32(reader.GetOrdinal("EndYear")),
-                                    Details = reader.GetString(reader.GetOrdinal("Details")),
-                                    BulletPoints = reader.GetString(reader.GetOrdinal("BulletPoints"))
-                                };
-
-                                titles.Add(titleResult);
-                            }
-                        }
-
-                        if (await reader.NextResultAsync())
-                        {
-                            while (await reader.ReadAsync())
-                            {
-                                var skillResult = new Models.Skill
-                                {
-                                    Id = reader.GetGuid(reader.GetOrdinal("SkillId")),
-                                    Name = reader.GetString(reader.GetOrdinal("Name")),
-                                    Type = reader.GetByte(reader.GetOrdinal("Type"))
-                                };
-
-                                skills.Add(skillResult);
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (jobResult == null) return null;
-
-            return WorkExperienceAdapter.ToJob(jobResult, titles, skills);
-        }
-
-        public async Task<IEnumerable<CoreModels.ListJob>> GetJobList()
+        var skills = (await results.ReadAsync<JobSkillRow>()).Select(row => new DataModels.Skill
         {
-            var jobs = new List<CoreModels.ListJob>();
+            Id = row.SkillId,
+            Name = row.Name,
+            Type = row.Type
+        });
 
-            using (var connection = new SqlConnection(_connectionString))
-            {
-                // Open the connection
-                await connection.OpenAsync();
-
-                // Create a command
-                using (var command = new SqlCommand("dbo.GetJobList", connection))
-                {
-                    command.CommandType = System.Data.CommandType.StoredProcedure;
-
-                    // Execute the command
-                    using (var reader = await command.ExecuteReaderAsync())
-                    {
-                        while (await reader.ReadAsync())
-                        {
-                            var listJob = new CoreModels.ListJob
-                            {
-                                StartYear = reader.GetInt32(reader.GetOrdinal("StartYear")),
-                                EndYear = reader.GetInt32(reader.GetOrdinal("EndYear")),
-                                Title = reader.GetString(reader.GetOrdinal("Title")),
-                                Company = reader.GetString(reader.GetOrdinal("Company")),
-                                CurrentCompanyName = reader.GetString(reader.GetOrdinal("CurrentCompanyName"))
-                            };
-
-                            jobs.Add(listJob);
-                        }
-                    }
-                }
-            }
-
-            return jobs;
-        }
-
-        public async Task<IEnumerable<CoreModels.Skill>> GetSkills()
-        {
-            var skills = new List<CoreModels.Skill>();
-
-            using (var connection = new SqlConnection(_connectionString))
-            {
-                // Open the connection
-                await connection.OpenAsync();
-
-                // Create a command
-                using (var command = new SqlCommand("dbo.GetAllSkills", connection))
-                {
-                    command.CommandType = System.Data.CommandType.StoredProcedure;
-
-                    // Execute the command
-                    using (var reader = await command.ExecuteReaderAsync())
-                    {
-                        while (await reader.ReadAsync())
-                        {
-                            var skill = new CoreModels.Skill
-                            {
-                                Id = reader.GetGuid(reader.GetOrdinal("Id")),
-                                Name = reader.GetString(reader.GetOrdinal("Name")), 
-                                Type = (SkillType)reader.GetByte(reader.GetOrdinal("Type"))
-                            };
-
-                            skills.Add(skill);
-                        }
-                    }
-                }
-            }
-
-            return skills;
-        }
+        return WorkExperienceAdapter.ToJob(job, titles, skills);
     }
+
+    public async Task<IEnumerable<CoreModels.ListJob>> GetJobList(CancellationToken cancellationToken)
+    {
+        await using var connection = new SqlConnection(connectionString);
+
+        var command = new CommandDefinition(
+            GetJobListProcedure,
+            commandType: CommandType.StoredProcedure,
+            cancellationToken: cancellationToken);
+
+        var rows = await connection.QueryAsync<ListJobRow>(command);
+
+        return rows.Select(row => new CoreModels.ListJob
+        {
+            Id = row.Id,
+            StartYear = row.StartYear,
+            EndYear = row.EndYear,
+            Company = row.Company,
+            CurrentCompanyName = row.CurrentCompanyName,
+            // A job with no titles yields NULL from the procedure's OUTER APPLY.
+            Title = row.Title ?? string.Empty
+        }).ToList();
+    }
+
+    public async Task<IEnumerable<CoreModels.Skill>> GetSkills(CancellationToken cancellationToken)
+    {
+        await using var connection = new SqlConnection(connectionString);
+
+        var command = new CommandDefinition(
+            GetAllSkillsProcedure,
+            commandType: CommandType.StoredProcedure,
+            cancellationToken: cancellationToken);
+
+        var rows = await connection.QueryAsync<SkillRow>(command);
+
+        return rows.Select(row => new CoreModels.Skill
+        {
+            Id = row.Id,
+            Name = row.Name,
+            Type = (SkillType)row.Type
+        }).ToList();
+    }
+
+    // Row types mirror the stored procedures' column names and SQL types so Dapper can map them by name.
+    private sealed record TitleRow(Guid Id, string Title, int StartYear, int EndYear, string Details, string BulletPoints);
+
+    private sealed record JobSkillRow(Guid SkillId, string Name, byte Type);
+
+    private sealed record ListJobRow(Guid Id, int StartYear, int EndYear, string Company, string CurrentCompanyName, string? Title);
+
+    private sealed record SkillRow(Guid Id, string Name, byte Type);
 }

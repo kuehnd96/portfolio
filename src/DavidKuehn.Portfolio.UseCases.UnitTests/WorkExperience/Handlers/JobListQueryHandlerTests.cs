@@ -21,7 +21,7 @@ public class JobListQueryHandlerTests
     {
         var handler = new JobListQueryHandler(new StubWorkExperienceData());
 
-        var exception = await Assert.ThrowsAsync<ArgumentNullException>(() => handler.HandleAsync(null!));
+        var exception = await Assert.ThrowsAsync<ArgumentNullException>(() => handler.HandleAsync(null!, CancellationToken.None));
 
         Assert.Equal("query", exception.ParamName);
     }
@@ -37,7 +37,7 @@ public class JobListQueryHandlerTests
         var data = new StubWorkExperienceData { JobListToReturn = jobs };
         var handler = new JobListQueryHandler(data);
 
-        var result = await handler.HandleAsync(new JobListQuery());
+        var result = await handler.HandleAsync(new JobListQuery(), CancellationToken.None);
 
         Assert.Equal(ResultStatus.Ok, result.Status);
         Assert.Same(jobs, result.Value);
@@ -53,7 +53,7 @@ public class JobListQueryHandlerTests
             JobListToReturn = Array.Empty<ListJob>()
         });
 
-        var result = await handler.HandleAsync(new JobListQuery());
+        var result = await handler.HandleAsync(new JobListQuery(), CancellationToken.None);
 
         Assert.Equal(ResultStatus.Ok, result.Status);
         Assert.Empty(result.Value);
@@ -67,14 +67,26 @@ public class JobListQueryHandlerTests
             ExceptionToThrow = new InvalidOperationException("database failure")
         });
 
-        var result = await handler.HandleAsync(new JobListQuery());
+        var result = await handler.HandleAsync(new JobListQuery(), CancellationToken.None);
 
         Assert.Equal(ResultStatus.Error, result.Status);
         Assert.Equal("An error occurred while retrieving the jobs: database failure", result.ErrorMessage);
     }
 
+    [Fact]
+    public async Task HandleAsync_WhenOperationIsCancelled_ThrowsOperationCanceledException()
+    {
+        var handler = new JobListQueryHandler(new StubWorkExperienceData
+        {
+            ExceptionToThrow = new OperationCanceledException()
+        });
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => handler.HandleAsync(new JobListQuery(), CancellationToken.None));
+    }
+
     private static ListJob CreateListJob(string company, string title) => new()
     {
+        Id = Guid.NewGuid(),
         StartYear = 2020,
         EndYear = 2024,
         Company = company,
@@ -90,7 +102,7 @@ public class JobListQueryHandlerTests
 
         public Exception? ExceptionToThrow { get; set; }
 
-        public Task<IEnumerable<ListJob>> GetJobList()
+        public Task<IEnumerable<ListJob>> GetJobList(CancellationToken cancellationToken)
         {
             GetJobListCallCount++;
 
@@ -102,8 +114,8 @@ public class JobListQueryHandlerTests
             return Task.FromResult(JobListToReturn ?? Array.Empty<ListJob>());
         }
 
-        public Task<IEnumerable<Skill>> GetSkills() => throw new NotImplementedException();
+        public Task<IEnumerable<Skill>> GetSkills(CancellationToken cancellationToken) => throw new NotImplementedException();
 
-        public Task<Job?> GetJob(Guid jobId) => throw new NotImplementedException();
+        public Task<Job?> GetJob(Guid jobId, CancellationToken cancellationToken) => throw new NotImplementedException();
     }
 }

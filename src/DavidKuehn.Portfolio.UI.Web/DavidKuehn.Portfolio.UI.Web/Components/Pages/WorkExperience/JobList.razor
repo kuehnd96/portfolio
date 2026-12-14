@@ -1,0 +1,54 @@
+@page "/work-experience"
+@inject IWorkExperienceService WorkExperienceService
+
+<PageTitle>Work Experience</PageTitle>
+
+<h1>Work Experience</h1>
+
+@if (errorMessage is not null)
+{
+    <div class="alert alert-danger" role="alert">@errorMessage</div>
+}
+else if (jobs is null || jobs.Count == 0)
+{
+    <p>No work experience to show yet.</p>
+}
+else
+{
+    <QuickGrid Items="jobs.AsQueryable()" Class="table table-hover">
+        <TemplateColumn Title="Company">
+            <a href="@WorkExperiencePaths.Details(context.Id)">@context.Company</a>
+        </TemplateColumn>
+        <PropertyColumn Property="job => job.LatestTitle" Title="Latest Title" />
+        <TemplateColumn Title="Years">@context.StartYear&ndash;@context.EndYear</TemplateColumn>
+        <PropertyColumn Property="job => job.CurrentCompanyName" Title="Current Company Name" />
+    </QuickGrid>
+}
+
+@code {
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    private IReadOnlyList<JobSummary>? jobs;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        ServiceResult<IReadOnlyList<JobSummary>> result =
+            await WorkExperienceService.GetJobsAsync(HttpContext?.RequestAborted ?? CancellationToken.None);
+
+        if (result.IsSuccess)
+        {
+            jobs = result.Value;
+            return;
+        }
+
+        errorMessage = result.ErrorMessage;
+
+        // A non-200 status keeps the output cache from storing the error page.
+        if (HttpContext is not null)
+        {
+            HttpContext.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+        }
+    }
+}

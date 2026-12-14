@@ -22,7 +22,7 @@ public class WorkExperienceDataIntegrationTests
         var sut = new WorkExperienceData(_fixture.ConnectionString);
 
         // Act
-        var result = await sut.GetJob(Guid.NewGuid());
+        var result = await sut.GetJob(Guid.NewGuid(), CancellationToken.None);
 
         // Assert
         Assert.Null(result);
@@ -46,7 +46,7 @@ public class WorkExperienceDataIntegrationTests
         var sut = new WorkExperienceData(_fixture.ConnectionString);
 
         // Act
-        var result = await sut.GetJob(jobId);
+        var result = await sut.GetJob(jobId, CancellationToken.None);
 
         // Assert
         Assert.NotNull(result);
@@ -91,22 +91,40 @@ public class WorkExperienceDataIntegrationTests
         var sut = new WorkExperienceData(_fixture.ConnectionString);
 
         // Act
-        var result = (await sut.GetJobList()).ToList();
+        var result = (await sut.GetJobList(CancellationToken.None)).ToList();
 
         // Assert
         Assert.Equal(2, result.Count);
 
+        Assert.Equal(latestJobId, result[0].Id);
         Assert.Equal(2021, result[0].StartYear);
         Assert.Equal(2024, result[0].EndYear);
         Assert.Equal("New Co", result[0].Company);
         Assert.Equal("New Co", result[0].CurrentCompanyName);
         Assert.Equal("Senior Engineer", result[0].Title);
 
+        Assert.Equal(olderJobId, result[1].Id);
         Assert.Equal(2018, result[1].StartYear);
         Assert.Equal(2020, result[1].EndYear);
         Assert.Equal("Older Co", result[1].Company);
         Assert.Equal("Older Co", result[1].CurrentCompanyName);
         Assert.Equal("Developer II", result[1].Title);
+    }
+
+    [Fact]
+    public async Task GetJobList_WhenJobHasNoTitles_ReturnsEmptyTitle()
+    {
+        // Arrange
+        await _fixture.ResetAsync();
+        await SeedJobAsync(Guid.NewGuid(), 2015, 2017, "No Title Co", "No Title Co", JobType.Office);
+
+        var sut = new WorkExperienceData(_fixture.ConnectionString);
+
+        // Act
+        var result = await sut.GetJobList(CancellationToken.None);
+
+        // Assert
+        Assert.Equal(string.Empty, Assert.Single(result).Title);
     }
 
     [Fact]
@@ -126,7 +144,7 @@ public class WorkExperienceDataIntegrationTests
         var sut = new WorkExperienceData(_fixture.ConnectionString);
 
         // Act
-        var result = (await sut.GetSkills()).ToList();
+        var result = (await sut.GetSkills(CancellationToken.None)).ToList();
 
         // Assert
         Assert.Equal(3, result.Count);

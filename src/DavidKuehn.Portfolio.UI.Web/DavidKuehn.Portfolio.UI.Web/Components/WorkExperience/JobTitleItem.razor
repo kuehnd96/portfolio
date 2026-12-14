@@ -1,0 +1,25 @@
+@* One title held at a job: name, years, details and bullet points. *@
+<article class="mb-4">
+    <h3 class="h5 mb-1">@Title.Name</h3>
+    <p class="text-muted mb-2">@Title.StartYear&ndash;@Title.EndYear</p>
+
+    @if (!string.IsNullOrWhiteSpace(Title.Details))
+    {
+        <p>@Title.Details</p>
+    }
+
+    @if (Title.BulletPoints.Count > 0)
+    {
+        <ul>
+            @foreach (string bulletPoint in Title.BulletPoints)
+            {
+                <li>@bulletPoint</li>
+            }
+        </ul>
+    }
+</article>
+
+@code {
+    [Parameter, EditorRequired]
+    public JobTitle Title { get; set; } = default!;
+}

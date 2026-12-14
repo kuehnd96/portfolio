@@ -1,0 +1,33 @@
+@* A job's skills as badges, grouped by skill type. *@
+@if (Skills.Count == 0)
+{
+    <p>No skills listed.</p>
+}
+else
+{
+    @foreach (IGrouping<SkillType, JobSkill> group in Skills.GroupBy(skill => skill.Type).OrderBy(group => group.Key))
+    {
+        <h3 class="h6 mt-3">@GetDisplayName(group.Key)</h3>
+        <div>
+            @foreach (JobSkill skill in group.OrderBy(skill => skill.Name))
+            {
+                <span class="badge text-bg-secondary me-1 mb-1">@skill.Name</span>
+            }
+        </div>
+    }
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<JobSkill> Skills { get; set; } = [];
+
+    private static string GetDisplayName(SkillType type) => type switch
+    {
+        SkillType.Technical => "Technical",
+        SkillType.Soft => "Soft Skills",
+        SkillType.Industry => "Industry",
+        SkillType.Tool => "Tools",
+        SkillType.DesignPattern => "Design Patterns",
+        _ => "Other"
+    };
+}

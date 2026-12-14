@@ -20,7 +20,7 @@ namespace DavidKuehn.Portfolio.UseCases.WorkExperience.Handlers
             _workExperienceData = workExperienceData;
         }
 
-        public async Task<IResult<IEnumerable<ListJob>>> HandleAsync(JobListQuery query)
+        public async Task<IResult<IEnumerable<ListJob>>> HandleAsync(JobListQuery query, CancellationToken cancellationToken)
         {
             if (query == null)
             {
@@ -31,9 +31,9 @@ namespace DavidKuehn.Portfolio.UseCases.WorkExperience.Handlers
 
             try
             {
-                jobs = await _workExperienceData.GetJobList();
+                jobs = await _workExperienceData.GetJobList(cancellationToken);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 return new Result<IEnumerable<ListJob>>(ResultStatus.Error, $"An error occurred while retrieving the jobs: {ex.Message}");
             }

@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DavidKuehn.Portfolio.WebApi.Controllers;
+
 [ApiController]
 [Route("workexperience")]
 [Authorize(Policy = "ApiKeyPolicy")]
@@ -13,7 +14,7 @@ public class WorkExperienceController : ControllerBase
 {
     private readonly ILogger<WorkExperienceController> _logger;
     private readonly IQueryInvoker _queryInvoker;
-    
+
     public WorkExperienceController(ILogger<WorkExperienceController> logger, IQueryInvoker queryInvoker)
     {
         _logger = logger;
@@ -21,9 +22,9 @@ public class WorkExperienceController : ControllerBase
     }
 
     [HttpGet("GetJob/{jobId}", Name = "GetJobById")]
-    public async Task<ActionResult<Job>> Get(Guid jobId)
+    public async Task<ActionResult<Job>> Get(Guid jobId, CancellationToken cancellationToken)
     {
-        var result = await _queryInvoker.InvokeQueryAsync<JobByIdQuery, Job>(new JobByIdQuery(jobId));
+        var result = await _queryInvoker.InvokeQueryAsync<JobByIdQuery, Job>(new JobByIdQuery(jobId), cancellationToken);
 
         if (result.Status == ResultStatus.Error)
         {
@@ -35,14 +36,14 @@ public class WorkExperienceController : ControllerBase
             _logger.LogWarning(result.ErrorMessage);
             return NotFound(result.ErrorMessage);
         }
-        
+
         return Ok(result.Value);
     }
 
-    [HttpGet("GetJobs", Name = "GetJobs")]  
-    public async Task<ActionResult<IEnumerable<ListJob>>> GetJobs()
+    [HttpGet("GetJobs", Name = "GetJobs")]
+    public async Task<ActionResult<IEnumerable<ListJob>>> GetJobs(CancellationToken cancellationToken)
     {
-        var result = await _queryInvoker.InvokeQueryAsync<JobListQuery, IEnumerable<ListJob>>(new JobListQuery());
+        var result = await _queryInvoker.InvokeQueryAsync<JobListQuery, IEnumerable<ListJob>>(new JobListQuery(), cancellationToken);
 
         if (result.Status == ResultStatus.Error)
         {

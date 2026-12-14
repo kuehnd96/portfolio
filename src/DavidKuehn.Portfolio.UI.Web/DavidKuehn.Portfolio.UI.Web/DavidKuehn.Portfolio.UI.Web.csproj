@@ -10,7 +10,12 @@
   <ItemGroup>
     <ProjectReference Include="..\..\DavidKuehn.Portfolio.ServiceDefaults\DavidKuehn.Portfolio.ServiceDefaults.csproj" />
     <ProjectReference Include="..\DavidKuehn.Portfolio.UI.Web.Client\DavidKuehn.Portfolio.UI.Web.Client.csproj" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.QuickGrid" Version="10.0.4" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="DavidKuehn.Portfolio.UI.Web.UnitTests" />
   </ItemGroup>
 
 </Project>

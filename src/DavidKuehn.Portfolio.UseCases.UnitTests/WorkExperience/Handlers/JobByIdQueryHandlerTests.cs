@@ -14,7 +14,7 @@ public class JobByIdQueryHandlerTests
     {
         var handler = new JobByIdQueryHandler(new StubWorkExperienceData());
 
-        await Assert.ThrowsAsync<ArgumentNullException>(() => handler.HandleAsync(null!));
+        await Assert.ThrowsAsync<ArgumentNullException>(() => handler.HandleAsync(null!, CancellationToken.None));
     }
 
     [Fact]
@@ -22,7 +22,7 @@ public class JobByIdQueryHandlerTests
     {
         var handler = new JobByIdQueryHandler(new StubWorkExperienceData());
 
-        var exception = await Assert.ThrowsAsync<ArgumentException>(() => handler.HandleAsync(new JobByIdQuery(Guid.Empty)));
+        var exception = await Assert.ThrowsAsync<ArgumentException>(() => handler.HandleAsync(new JobByIdQuery(Guid.Empty), CancellationToken.None));
 
         Assert.Equal("JobId", exception.ParamName);
         Assert.Equal("JobId cannot be empty. (Parameter 'JobId')", exception.Message);
@@ -36,7 +36,7 @@ public class JobByIdQueryHandlerTests
         var data = new StubWorkExperienceData { JobToReturn = job };
         var handler = new JobByIdQueryHandler(data);
 
-        var result = await handler.HandleAsync(new JobByIdQuery(jobId));
+        var result = await handler.HandleAsync(new JobByIdQuery(jobId), CancellationToken.None);
 
         Assert.Equal(ResultStatus.Ok, result.Status);
         Assert.Same(job, result.Value);
@@ -50,7 +50,7 @@ public class JobByIdQueryHandlerTests
         var jobId = Guid.NewGuid();
         var handler = new JobByIdQueryHandler(new StubWorkExperienceData());
 
-        var result = await handler.HandleAsync(new JobByIdQuery(jobId));
+        var result = await handler.HandleAsync(new JobByIdQuery(jobId), CancellationToken.None);
 
         Assert.Equal(ResultStatus.NotFound, result.Status);
         Assert.Equal($"Job with ID {jobId} not found.", result.ErrorMessage);
@@ -65,10 +65,21 @@ public class JobByIdQueryHandlerTests
             ExceptionToThrow = new InvalidOperationException("database failure")
         });
 
-        var result = await handler.HandleAsync(new JobByIdQuery(jobId));
+        var result = await handler.HandleAsync(new JobByIdQuery(jobId), CancellationToken.None);
 
         Assert.Equal(ResultStatus.Error, result.Status);
         Assert.Equal("An error occurred while retrieving the job: database failure", result.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task HandleAsync_WhenOperationIsCancelled_ThrowsOperationCanceledException()
+    {
+        var handler = new JobByIdQueryHandler(new StubWorkExperienceData
+        {
+            ExceptionToThrow = new OperationCanceledException()
+        });
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() => handler.HandleAsync(new JobByIdQuery(Guid.NewGuid()), CancellationToken.None));
     }
 
     private static Job CreateJob(Guid jobId) => new()
@@ -89,11 +100,11 @@ public class JobByIdQueryHandlerTests
 
         public Exception? ExceptionToThrow { get; set; }
 
-        public Task<IEnumerable<ListJob>> GetJobList() => throw new NotImplementedException();
+        public Task<IEnumerable<ListJob>> GetJobList(CancellationToken cancellationToken) => throw new NotImplementedException();
 
-        public Task<IEnumerable<Skill>> GetSkills() => throw new NotImplementedException();
+        public Task<IEnumerable<Skill>> GetSkills(CancellationToken cancellationToken) => throw new NotImplementedException();
 
-        public Task<Job?> GetJob(Guid jobId)
+        public Task<Job?> GetJob(Guid jobId, CancellationToken cancellationToken)
         {
             LastRequestedJobId = jobId;
 
