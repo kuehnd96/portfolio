@@ -96,12 +96,14 @@ public class WorkExperienceDataIntegrationTests
         // Assert
         Assert.Equal(2, result.Count);
 
+        Assert.Equal(latestJobId, result[0].Id);
         Assert.Equal(2021, result[0].StartYear);
         Assert.Equal(2024, result[0].EndYear);
         Assert.Equal("New Co", result[0].Company);
         Assert.Equal("New Co", result[0].CurrentCompanyName);
         Assert.Equal("Senior Engineer", result[0].Title);
 
+        Assert.Equal(olderJobId, result[1].Id);
         Assert.Equal(2018, result[1].StartYear);
         Assert.Equal(2020, result[1].EndYear);
         Assert.Equal("Older Co", result[1].Company);

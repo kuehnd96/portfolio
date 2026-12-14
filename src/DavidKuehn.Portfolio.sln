@@ -31,6 +31,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DavidKuehn.Portfolio.Infras
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DavidKuehn.Portfolio.UseCases.UnitTests", "DavidKuehn.Portfolio.UseCases.UnitTests\DavidKuehn.Portfolio.UseCases.UnitTests.csproj", "{DCA177F0-8756-41E3-A22E-E498ECCFAADE}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DavidKuehn.Portfolio.UI.Web.UnitTests", "DavidKuehn.Portfolio.UI.Web.UnitTests\DavidKuehn.Portfolio.UI.Web.UnitTests.csproj", "{3A6149B5-DE8A-467F-9864-F11AEB02B95D}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -87,6 +89,10 @@ Global
 		{DCA177F0-8756-41E3-A22E-E498ECCFAADE}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{DCA177F0-8756-41E3-A22E-E498ECCFAADE}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{DCA177F0-8756-41E3-A22E-E498ECCFAADE}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3A6149B5-DE8A-467F-9864-F11AEB02B95D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3A6149B5-DE8A-467F-9864-F11AEB02B95D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3A6149B5-DE8A-467F-9864-F11AEB02B95D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3A6149B5-DE8A-467F-9864-F11AEB02B95D}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

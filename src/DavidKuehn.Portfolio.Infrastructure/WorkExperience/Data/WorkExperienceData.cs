@@ -109,6 +109,7 @@ namespace DavidKuehn.Portfolio.Infrastructure.WorkExperience.Data
                         {
                             var listJob = new CoreModels.ListJob
                             {
+                                Id = reader.GetGuid(reader.GetOrdinal("Id")),
                                 StartYear = reader.GetInt32(reader.GetOrdinal("StartYear")),
                                 EndYear = reader.GetInt32(reader.GetOrdinal("EndYear")),
                                 Title = reader.GetString(reader.GetOrdinal("Title")),

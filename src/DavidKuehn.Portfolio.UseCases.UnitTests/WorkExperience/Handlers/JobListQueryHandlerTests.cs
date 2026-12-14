@@ -75,6 +75,7 @@ public class JobListQueryHandlerTests
 
     private static ListJob CreateListJob(string company, string title) => new()
     {
+        Id = Guid.NewGuid(),
         StartYear = 2020,
         EndYear = 2024,
         Company = company,

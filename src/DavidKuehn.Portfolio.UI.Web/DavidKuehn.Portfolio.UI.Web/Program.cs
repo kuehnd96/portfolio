@@ -1,8 +1,14 @@
 using DavidKuehn.Portfolio.UI.Web.Components;
+using DavidKuehn.Portfolio.UI.Web.Features.WorkExperience;
+using DavidKuehn.Portfolio.UI.Web.Shared.PortfolioApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
+
+// Portfolio Web API clients (called server-side only; the API key never reaches the browser).
+builder.Services.AddPortfolioApi(builder.Configuration);
+builder.Services.AddWorkExperience();
 
 // Add services to the container.
 builder.Services.AddRazorComponents()

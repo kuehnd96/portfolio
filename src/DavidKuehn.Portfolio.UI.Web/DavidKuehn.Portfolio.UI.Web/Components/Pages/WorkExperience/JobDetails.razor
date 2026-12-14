@@ -1,0 +1,80 @@
+@page "/work-experience/{JobId:guid}"
+@inject IWorkExperienceService WorkExperienceService
+@inject NavigationManager NavigationManager
+
+<PageTitle>@(job?.Company ?? "Job Details")</PageTitle>
+
+<p><a href="@WorkExperiencePaths.List">&larr; Back to Work Experience</a></p>
+
+@if (errorMessage is not null)
+{
+    <div class="alert alert-danger" role="alert">@errorMessage</div>
+}
+else if (job is not null)
+{
+    <h1>@job.Company</h1>
+
+    <dl class="row">
+        @if (job.CurrentCompanyName != job.Company)
+        {
+            <dt class="col-sm-3">Current company name</dt>
+            <dd class="col-sm-9">@job.CurrentCompanyName</dd>
+        }
+        <dt class="col-sm-3">Years</dt>
+        <dd class="col-sm-9">@job.StartYear&ndash;@job.EndYear</dd>
+        <dt class="col-sm-3">Work arrangement</dt>
+        <dd class="col-sm-9">@job.Type</dd>
+    </dl>
+
+    <h2 class="h4">Titles</h2>
+    @if (job.Titles.Count == 0)
+    {
+        <p>No titles listed.</p>
+    }
+    @foreach (JobTitle title in job.Titles)
+    {
+        <JobTitleItem Title="title" />
+    }
+
+    <h2 class="h4">Skills</h2>
+    <SkillBadges Skills="job.Skills" />
+}
+
+@code {
+    [Parameter]
+    public Guid JobId { get; set; }
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    private JobDetail? job;
+    private string? errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        ServiceResult<JobDetail> result =
+            await WorkExperienceService.GetJobAsync(JobId, HttpContext?.RequestAborted ?? CancellationToken.None);
+
+        switch (result.Status)
+        {
+            case ServiceResultStatus.Ok:
+                job = result.Value;
+                break;
+
+            case ServiceResultStatus.NotFound:
+                // Renders the app's NotFound page with a 404.
+                NavigationManager.NotFound();
+                break;
+
+            default:
+                errorMessage = result.ErrorMessage;
+
+                // A non-200 status keeps the output cache from storing the error page.
+                if (HttpContext is not null)
+                {
+                    HttpContext.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+                }
+                break;
+        }
+    }
+}
