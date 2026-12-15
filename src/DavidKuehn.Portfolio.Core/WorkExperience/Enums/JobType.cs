@@ -2,8 +2,9 @@
 {
     public enum JobType
     {
-        Office=0,
-        Remote,
-        Hybrid
+        Unknown = 0,
+        Office = 1,
+        Remote = 2,
+        Hybrid = 3
     }
 }
